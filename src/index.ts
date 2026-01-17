@@ -32,7 +32,10 @@ bot.onMessage(async (handler, { message, channelId, eventId, createdAt }) => {
     }
     if (message.includes('ping')) {
         const now = new Date()
-        await handler.sendMessage(channelId, `Pong! 🏓 ${now.getTime() - createdAt.getTime()}ms`)
+        await handler.sendMessage(
+            channelId,
+            `Pong! 🏓 ${now.getTime() - createdAt.getTime()}ms`,
+        )
         return
     }
     if (message.includes('react')) {
@@ -48,4 +51,11 @@ bot.onReaction(async (handler, { reaction, channelId }) => {
 })
 
 const app = bot.start()
+
+// ✅ Bot discovery endpoint (required for public bots)
+app.get('/.well-known/agent-metadata.json', async (c) => {
+    return c.json(await bot.getIdentityMetadata())
+})
+
 export default app
+
