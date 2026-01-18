@@ -1,6 +1,8 @@
 import { makeTownsBot } from '@towns-protocol/bot'
 import commands from './commands'
 
+let identityMetadata: any = null
+
 const bot = await makeTownsBot(process.env.APP_PRIVATE_DATA!, process.env.JWT_SECRET!, {
     commands,
 })
@@ -112,9 +114,21 @@ async function generateImage(prompt: string): Promise<Uint8Array> {
 
 const app = bot.start()
 
+;(async () => {
+  try {
+    identityMetadata = await bot.getIdentityMetadata()
+    console.log("Identity metadata loaded")
+  } catch (e) {
+    console.error("Failed to load identity metadata", e)
+  }
+})()
+
 // ✅ Bot discovery endpoint (required for public bots)
-app.get('/.well-known/agent-metadata.json', async (c) => {
-    return c.json(await bot.getIdentityMetadata())
+app.get('/.well-known/agent-metadata.json', (c) => {
+  if (!identityMetadata) {
+    return c.json({ error: "Metadata not ready" }, 503)
+  }
+  return c.json(identityMetadata)
 })
 
 export default app
