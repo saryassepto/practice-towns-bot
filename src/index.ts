@@ -25,6 +25,42 @@ bot.onSlashCommand('time', async (handler, { channelId }) => {
     await handler.sendMessage(channelId, `Current time: ${currentTime} ⏰`)
 })
 
+bot.onSlashCommand('image', async (handler, { channelId, args }) => {
+  const prompt = args.text?.trim()
+
+  if (!prompt) {
+    await handler.sendMessage(
+      channelId,
+      '❌ Please provide a prompt.\nExample:\n`/image a dragon flying over mountains`',
+    )
+    return
+  }
+
+  if (prompt.length > 300) {
+    await handler.sendMessage(channelId, '❌ Prompt is too long (max 300 characters).')
+    return
+  }
+
+  await handler.sendMessage(channelId, '🎨 Generating image, please wait...')
+
+  try {
+    const imageBytes = await generateImage(prompt)
+
+    await handler.sendImage(channelId, {
+      data: imageBytes,
+      mimeType: 'image/png',
+      filename: 'image.png',
+    })
+  } catch (err) {
+    console.error(err)
+    await handler.sendMessage(
+      channelId,
+      '❌ Failed to generate image. Please try again later.',
+    )
+  }
+})
+
+
 bot.onMessage(async (handler, { message, channelId, eventId, createdAt }) => {
     if (message.includes('hello')) {
         await handler.sendMessage(channelId, 'Hello there! 👋')
@@ -49,6 +85,30 @@ bot.onReaction(async (handler, { reaction, channelId }) => {
         await handler.sendMessage(channelId, 'I saw your wave! 👋')
     }
 })
+
+async function generateImage(prompt: string): Promise<Uint8Array> {
+  const response = await fetch(
+    'https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-2',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.HF_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        inputs: prompt,
+      }),
+    },
+  )
+
+  if (!response.ok) {
+    throw new Error('Image generation failed')
+  }
+
+  const arrayBuffer = await response.arrayBuffer()
+  return new Uint8Array(arrayBuffer)
+}
+
 
 const app = bot.start()
 
