@@ -110,6 +110,24 @@ async function generateImage(prompt: string): Promise<Uint8Array> {
   const arrayBuffer = await response.arrayBuffer()
   return new Uint8Array(arrayBuffer)
 }
+bot.onSlashCommand(
+  "image",
+  {
+    description: "Generate an image from a prompt",
+    options: [
+      {
+        name: "prompt",
+        description: "Describe the image you want",
+        type: "string",
+        required: true,
+      },
+    ],
+  },
+  async (ctx) => {
+    const prompt = ctx.options.prompt as string
+    await ctx.reply(`🖼️ Generating image for: "${prompt}"`)
+  }
+)
 
 
 const app = bot.start()
